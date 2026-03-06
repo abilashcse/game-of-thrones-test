@@ -5,11 +5,11 @@ import com.abilash.gotcharacters.domain.repository.CharacterRepository
 
 /**
  * Single-purpose use case: fetch a character by id.
- * Delegates to the repository only.
+ * Delegates to the repository only; returns [Result] for explicit error handling.
  */
 class GetCharacterByIdUseCase(
     private val repository: CharacterRepository,
 ) {
 
-    suspend operator fun invoke(id: String): Character? = repository.getCharacterById(id)
+    suspend operator fun invoke(id: String): Result<Character?> = repository.getCharacterById(id)
 }

@@ -1,11 +1,19 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinxSerialization)
+}
+
+val secretPropsFile = rootProject.file("secret.properties")
+val secretProps = Properties()
+if (secretPropsFile.exists()) {
+    secretProps.load(secretPropsFile.inputStream())
 }
 
 kotlin {
@@ -29,6 +37,10 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.ktor.client.okhttp)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -41,6 +53,10 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -51,6 +67,7 @@ kotlin {
 android {
     namespace = "com.abilash.gotcharacters"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    buildFeatures.buildConfig = true
 
     defaultConfig {
         applicationId = "com.abilash.gotcharacters"
@@ -58,6 +75,8 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "API_BASE_URL", "\"https://yj8ke8qonl.execute-api.eu-west-1.amazonaws.com\"")
+        buildConfigField("String", "API_AUTH_HEADER", "\"${secretProps.getProperty("AUTH_HEADER", "")}\"")
     }
     packaging {
         resources {

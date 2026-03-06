@@ -51,4 +51,11 @@ class CharacterDtoMapperTest {
         assertEquals("Other", seasonToRomanOrIdentity("Other"))
         assertEquals("Season X", seasonToRomanOrIdentity("Season X"))
     }
+
+    @Test
+    fun seasonToRomanOrIdentity_handlesLowerCaseAndMixedCase() {
+        assertEquals("Season I", seasonToRomanOrIdentity("season 1"))
+        assertEquals("Season II", seasonToRomanOrIdentity("SEASON 2"))
+        assertEquals("Season VI", seasonToRomanOrIdentity("Season 6"))
+    }
 }

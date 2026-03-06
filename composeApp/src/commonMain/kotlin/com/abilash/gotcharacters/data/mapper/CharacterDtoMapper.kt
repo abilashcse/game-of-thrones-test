@@ -21,13 +21,14 @@ fun CharacterDto.toDomain(index: Int): Character = Character(
 )
 
 /**
- * Converts "Season N" to Roman numeral (e.g. "Season 1" -> "Season I").
+ * Converts "Season N" (case-insensitive) to Roman numeral (e.g. "Season 1" or "season 1" -> "Season I").
  * Returns the original string if pattern does not match.
  */
 fun seasonToRomanOrIdentity(seasonLabel: String): String {
     val prefix = "Season "
-    if (!seasonLabel.startsWith(prefix)) return seasonLabel
-    val num = seasonLabel.removePrefix(prefix).toIntOrNull() ?: return seasonLabel
+    if (!seasonLabel.startsWith(prefix, ignoreCase = true)) return seasonLabel
+    val suffix = seasonLabel.drop(prefix.length)
+    val num = suffix.trimStart().toIntOrNull() ?: return seasonLabel
     return prefix + toRoman(num)
 }
 

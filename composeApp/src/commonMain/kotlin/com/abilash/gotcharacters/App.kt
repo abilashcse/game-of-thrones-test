@@ -14,7 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.abilash.gotcharacters.presentation.viewmodel.KoinCheckViewModel
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.viewmodel.koinViewModel
 
 import gotcharacters.composeapp.generated.resources.Res
 import gotcharacters.composeapp.generated.resources.compose_multiplatform
@@ -22,6 +24,7 @@ import gotcharacters.composeapp.generated.resources.compose_multiplatform
 @Composable
 @Preview
 fun App() {
+    val koinCheckViewModel = koinViewModel<KoinCheckViewModel>()
     MaterialTheme {
         var showContent by remember { mutableStateOf(false) }
         Column(
@@ -31,6 +34,7 @@ fun App() {
                 .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Text(koinCheckViewModel.message)
             Button(onClick = { showContent = !showContent }) {
                 Text("Click me!")
             }

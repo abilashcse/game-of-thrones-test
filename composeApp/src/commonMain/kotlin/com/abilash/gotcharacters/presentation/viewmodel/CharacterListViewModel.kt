@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val PAGE_SIZE = 50
+
 class CharacterListViewModel(
     private val getCharactersUseCase: GetCharactersUseCase,
 ) : ViewModel() {
@@ -23,14 +25,15 @@ class CharacterListViewModel(
 
     fun loadCharacters() {
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            getCharactersUseCase()
-                .onSuccess { list ->
+            _state.update { it.copy(isLoading = true, error = null, hasNextPage = true) }
+            getCharactersUseCase(0, PAGE_SIZE)
+                .onSuccess { page ->
                     _state.update {
                         it.copy(
-                            characters = list,
-                            filteredCharacters = filterList(list, it.searchQuery),
+                            characters = page.items,
+                            filteredCharacters = filterList(page.items, it.searchQuery),
                             isLoading = false,
+                            hasNextPage = page.hasNext,
                             error = null,
                         )
                     }
@@ -39,7 +42,38 @@ class CharacterListViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
+                            hasNextPage = true,
                             error = e.message ?: "Failed to load characters",
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMoreCharacters() {
+        val state = _state.value
+        if (state.isLoadingMore || !state.hasNextPage || state.isLoading) return
+
+        viewModelScope.launch {
+            val nextPage = state.characters.size / PAGE_SIZE
+            _state.update { it.copy(isLoadingMore = true) }
+            getCharactersUseCase(nextPage, PAGE_SIZE)
+                .onSuccess { page ->
+                    _state.update {
+                        val newCharacters = it.characters + page.items
+                        it.copy(
+                            characters = newCharacters,
+                            filteredCharacters = filterList(newCharacters, it.searchQuery),
+                            isLoadingMore = false,
+                            hasNextPage = page.hasNext,
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            error = e.message ?: "Failed to load more",
                         )
                     }
                 }

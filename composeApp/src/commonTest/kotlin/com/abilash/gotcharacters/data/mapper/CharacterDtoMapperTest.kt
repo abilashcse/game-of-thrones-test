@@ -10,7 +10,7 @@ class CharacterDtoMapperTest {
     fun toDomain_usesIndexAsId() {
         val dto = CharacterDto(name = "Eddard Stark")
         val character = dto.toDomain(42)
-        assertEquals("42", character.id)
+        assertEquals(42, character.id)
         assertEquals("Eddard Stark", character.name)
     }
 
@@ -28,7 +28,7 @@ class CharacterDtoMapperTest {
             playedBy = listOf("Kit Harington"),
         )
         val character = dto.toDomain(0)
-        assertEquals("0", character.id)
+        assertEquals(0, character.id)
         assertEquals("Jon Snow", character.name)
         assertEquals("Male", character.gender)
         assertEquals("Northmen", character.culture)

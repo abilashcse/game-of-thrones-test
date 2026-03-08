@@ -35,11 +35,13 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -148,7 +150,28 @@ fun CharacterListScreen(
                     EmptySearchContent(state.searchQuery)
                 }
                 else -> {
+                    Text(
+                        text = if (state.searchQuery.isNotEmpty()) {
+                            "${state.filteredCharacters.size} of ${state.characters.size} characters"
+                        } else {
+                            "${state.characters.size} characters loaded"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GotDimGold.copy(alpha = 0.9f),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
                     val listState = rememberLazyListState()
+                    LaunchedEffect(listState, state.hasNextPage, state.isLoadingMore, state.searchQuery) {
+                        if (state.searchQuery.isNotEmpty()) return@LaunchedEffect
+                        snapshotFlow { listState.layoutInfo }
+                            .collect { layoutInfo ->
+                                val lastIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                                val total = layoutInfo.totalItemsCount
+                                if (total > 0 && lastIndex >= total - 3 && state.hasNextPage && !state.isLoadingMore) {
+                                    viewModel.loadMoreCharacters()
+                                }
+                            }
+                    }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
@@ -162,7 +185,7 @@ fun CharacterListScreen(
                     ) {
                         items(
                             count = state.filteredCharacters.size,
-                            key = { index -> index },
+                            key = { index -> state.filteredCharacters[index].id },
                         ) { index ->
                             val character = state.filteredCharacters[index]
                             AnimatedVisibility(
@@ -180,6 +203,18 @@ fun CharacterListScreen(
                                     character = character,
                                     onClick = { onCharacterClick(character.id) },
                                 )
+                            }
+                        }
+                        if (state.isLoadingMore) {
+                            item(key = "loading_more") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator(color = GotDimGold)
+                                }
                             }
                         }
                     }

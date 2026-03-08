@@ -2,7 +2,7 @@ package com.abilash.gotcharacters.data.repository
 
 import com.abilash.gotcharacters.data.api.CharacterApiSource
 import com.abilash.gotcharacters.data.dto.CharacterDto
-import com.abilash.gotcharacters.domain.entity.Character
+import com.abilash.gotcharacters.domain.model.PageResult
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,38 +13,41 @@ import kotlin.test.assertTrue
 class CharacterRepositoryImplTest {
 
     @Test
-    fun getCharacters_returnsMappedListFromApi() {
+    fun getCharactersPage_returnsMappedPageFromApi() {
         runBlocking {
             val dtos = listOf(
                 CharacterDto(name = "Eddard Stark", culture = "Northmen"),
                 CharacterDto(name = "Jon Snow", culture = "Northmen"),
             )
             val fakeApi = object : CharacterApiSource {
-                override suspend fun getCharacters(): List<CharacterDto> = dtos
+                override suspend fun getCharactersPage(page: Int, pageSize: Int): PageResult<CharacterDto> =
+                    PageResult(items = dtos, hasNext = false)
             }
             val repository = CharacterRepositoryImpl(fakeApi)
 
-            val result = repository.getCharacters()
+            val result = repository.getCharactersPage(0, 10)
 
             assertTrue(result.isSuccess)
-            val list = result.getOrNull()!!
-            assertEquals(2, list.size)
-            assertEquals("0", list[0].id)
-            assertEquals("Eddard Stark", list[0].name)
-            assertEquals("1", list[1].id)
-            assertEquals("Jon Snow", list[1].name)
+            val page = result.getOrNull()!!
+            assertEquals(2, page.items.size)
+            assertEquals(0, page.items[0].id)
+            assertEquals("Eddard Stark", page.items[0].name)
+            assertEquals(1, page.items[1].id)
+            assertEquals("Jon Snow", page.items[1].name)
+            assertTrue(!page.hasNext)
         }
     }
 
     @Test
-    fun getCharacters_returnsFailureWhenApiThrows() {
+    fun getCharactersPage_returnsFailureWhenApiThrows() {
         runBlocking {
             val fakeApi = object : CharacterApiSource {
-                override suspend fun getCharacters(): List<CharacterDto> = throw RuntimeException("Network error")
+                override suspend fun getCharactersPage(page: Int, pageSize: Int): PageResult<CharacterDto> =
+                    throw RuntimeException("Network error")
             }
             val repository = CharacterRepositoryImpl(fakeApi)
 
-            val result = repository.getCharacters()
+            val result = repository.getCharactersPage(0, 10)
 
             assertTrue(result.isFailure)
             assertNotNull(result.exceptionOrNull())
@@ -59,11 +62,12 @@ class CharacterRepositoryImplTest {
                 CharacterDto(name = "Jon Snow"),
             )
             val fakeApi = object : CharacterApiSource {
-                override suspend fun getCharacters(): List<CharacterDto> = dtos
+                override suspend fun getCharactersPage(page: Int, pageSize: Int): PageResult<CharacterDto> =
+                    PageResult(items = dtos, hasNext = false)
             }
             val repository = CharacterRepositoryImpl(fakeApi)
 
-            val result = repository.getCharacterById("1")
+            val result = repository.getCharacterById(1)
 
             assertTrue(result.isSuccess)
             assertEquals("Jon Snow", result.getOrNull()?.name)
@@ -74,11 +78,12 @@ class CharacterRepositoryImplTest {
     fun getCharacterById_returnsNullWhenNotFound() {
         runBlocking {
             val fakeApi = object : CharacterApiSource {
-                override suspend fun getCharacters(): List<CharacterDto> = emptyList()
+                override suspend fun getCharactersPage(page: Int, pageSize: Int): PageResult<CharacterDto> =
+                    PageResult(items = emptyList(), hasNext = false)
             }
             val repository = CharacterRepositoryImpl(fakeApi)
 
-            val result = repository.getCharacterById("99")
+            val result = repository.getCharacterById(99)
 
             assertTrue(result.isSuccess)
             assertNull(result.getOrNull())

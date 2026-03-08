@@ -38,6 +38,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.ktor.client.okhttp)
         }
         iosMain.dependencies {
@@ -53,7 +54,9 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
-            implementation(libs.androidx.lifecycle.viewmodelCompose)
+            // ViewModel + viewModelScope on all platforms; lifecycle-viewmodel-compose only on Android (avoids iOS IrLinkageError with koin-compose-viewmodel)
+            implementation(libs.androidx.lifecycle.viewmodel)
+            implementation(libs.androidx.lifecycle.viewmodel.savedstate)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
@@ -72,6 +75,30 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinx.json)
         }
     }
+}
+
+// Generate BuildSecrets.kt for iosMain so the auth header from secret.properties
+// is available on iOS (Android uses BuildConfig instead).
+val generateIosBuildSecrets by tasks.registering {
+    val outputDir = layout.buildDirectory.dir("generated/iosSecrets")
+    val authHeader = secretProps.getProperty("AUTH_HEADER", "")
+    outputs.dir(outputDir)
+    doLast {
+        val dir = outputDir.get().asFile.resolve("com/abilash/gotcharacters/di")
+        dir.mkdirs()
+        dir.resolve("BuildSecrets.kt").writeText(
+            """
+            |package com.abilash.gotcharacters.di
+            |
+            |internal object BuildSecrets {
+            |    const val AUTH_HEADER: String = "$authHeader"
+            |}
+            """.trimMargin()
+        )
+    }
+}
+kotlin.sourceSets.getByName("iosMain") {
+    kotlin.srcDir(generateIosBuildSecrets.map { it.outputs.files.singleFile })
 }
 
 android {

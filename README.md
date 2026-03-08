@@ -60,7 +60,7 @@ flowchart LR
 ### Source layout
 
 - **[composeApp](./composeApp/src)** — Shared Compose Multiplatform code. [commonMain](./composeApp/src/commonMain/kotlin) holds code common to all targets; [androidMain](./composeApp/src/androidMain/kotlin) and [iosMain](./composeApp/src/iosMain/kotlin) hold platform-specific code.
-- **[iosApp](./iosApp)** — iOS app entry point (SwiftUI wrapper). Open in Xcode to run on simulator or device.
+- **[iosApp](./iosApp)** — iOS app entry point. SwiftUI host ([ContentView](iosApp/iosApp/ContentView.swift)) embeds [MainViewController](composeApp/src/iosMain/kotlin/com/abilash/gotcharacters/MainViewController.kt), which calls `initKoin()` and shows the shared Compose UI. The Xcode project has a **Compile Kotlin Framework** build phase that runs `./gradlew :composeApp:embedAndSignAppleFrameworkForXcode` to produce the shared framework. Open `iosApp.xcodeproj` in Xcode, pick a simulator, and run.
 
 ## Tests and coverage
 
@@ -90,7 +90,18 @@ Use the run configuration in your IDE, or from the terminal:
 
 ### iOS
 
-Use the run configuration in your IDE, or open the [iosApp](./iosApp) directory in Xcode and run from there.
+The iOS app uses the same Compose UI and logic as Android. A SwiftUI host calls `initKoin()` and embeds the shared Compose UI; the shared framework is produced by Gradle and embedded by the Xcode build script.
+
+1. **Open in Xcode**  
+   Open the [iosApp](./iosApp) folder in Xcode (e.g. `open iosApp/iosApp.xcodeproj` or double‑click `iosApp.xcodeproj` in Finder).
+
+2. **Select a simulator**  
+   In the Xcode toolbar, click the run destination dropdown next to the scheme (e.g. **iosApp**) and choose an **iPhone simulator** (e.g. iPhone 16, iPhone 15).
+
+3. **Run**  
+   Press **Run** (▶) or `Cmd + R`. The first build will run the **Compile Kotlin Framework** script (which runs `./gradlew :composeApp:embedAndSignAppleFrameworkForXcode`) to build the shared Compose framework, then compile and launch the app. You’ll see the same character list and detail UI as on Android.
+
+**Takeaway:** Same UI and business logic on Android and iOS; only the host (Activity vs SwiftUI) and platform APIs (e.g. back handling) differ.
 
 ---
 

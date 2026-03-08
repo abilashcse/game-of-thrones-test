@@ -2,6 +2,12 @@
 
 A Kotlin Multiplatform (KMP) app built with Compose Multiplatform, targeting **Android** and **iOS**. It displays a list of characters from the Game of Thrones API, with search, pagination, and detail navigation.
 
+## Demo
+
+<video src="demo.mp4" controls width="640">
+  Your browser does not support the video tag. [Watch demo](./demo.mp4)
+</video>
+
 ## Features
 
 - **Character list** — Lazy list (only visible items composed) with stable item keys for smooth scrolling at scale.

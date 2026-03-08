@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -97,6 +98,22 @@ fun CharacterListScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 label = { Text("Search the realm...", color = GotDimGold) },
                 singleLine = true,
+                trailingIcon = {
+                    if (state.searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                viewModel.onSearchQueryChange("")
+                                keyboardController?.hide()
+                            },
+                        ) {
+                            Text(
+                                text = "×",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = GotDimGold,
+                            )
+                        }
+                    }
+                },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
                 colors = OutlinedTextFieldDefaults.colors(

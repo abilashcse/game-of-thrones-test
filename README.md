@@ -1,6 +1,16 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# Game of Thrones Characters
 
-### Architecture
+A Kotlin Multiplatform (KMP) app built with Compose Multiplatform, targeting **Android** and **iOS**. It displays a list of characters from the Game of Thrones API, with search, pagination, and detail navigation.
+
+## Features
+
+- **Character list** — Lazy list (only visible items composed) with stable item keys for smooth scrolling at scale.
+- **Search** — Filter by name or culture over the currently loaded characters; shows "X of Y characters" when filtering.
+- **Pagination** — Page-based loading (50 items per page). Scroll near the end to load more; loading indicator at the bottom while fetching.
+- **Character detail** — Tap a character to see name, culture, seasons, born/died, titles, aliases, and played-by. Back returns to the list (Android back key supported).
+- **Scalability** — Designed for large catalogs (e.g. 10k+): API supports `?page=` and `&limit=`; if the backend returns the full list, the client caches and slices it. Detail screen loads only the page containing that character by ID.
+
+## Architecture
 
 The shared code in [composeApp](./composeApp/src/commonMain/kotlin/com/abilash/gotcharacters) follows **Clean Architecture** with four layers:
 
@@ -25,36 +35,24 @@ flowchart LR
   di -.-> presentation
 ```
 
-* [/composeApp](./composeApp/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./composeApp/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./composeApp/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./composeApp/src/jvmMain/kotlin)
-    folder is the appropriate location.
+### Source layout
 
-* [/iosApp](./iosApp/iosApp) contains iOS applications. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+- **[composeApp](./composeApp/src)** — Shared Compose Multiplatform code. [commonMain](./composeApp/src/commonMain/kotlin) holds code common to all targets; [androidMain](./composeApp/src/androidMain/kotlin) and [iosMain](./composeApp/src/iosMain/kotlin) hold platform-specific code.
+- **[iosApp](./iosApp)** — iOS app entry point (SwiftUI wrapper). Open in Xcode to run on simulator or device.
 
-### Build and Run Android Application
+## Build and run
 
-To build and run the development version of the Android app, use the run configuration from the run widget
-in your IDE’s toolbar or build it directly from the terminal:
-- on macOS/Linux
-  ```shell
-  ./gradlew :composeApp:assembleDebug
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :composeApp:assembleDebug
-  ```
+### Android
 
-### Build and Run iOS Application
+Use the run configuration in your IDE, or from the terminal:
 
-To build and run the development version of the iOS app, use the run configuration from the run widget
-in your IDE’s toolbar or open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+- **macOS/Linux:** `./gradlew :composeApp:assembleDebug`
+- **Windows:** `.\gradlew.bat :composeApp:assembleDebug`
+
+### iOS
+
+Use the run configuration in your IDE, or open the [iosApp](./iosApp) directory in Xcode and run from there.
 
 ---
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html).

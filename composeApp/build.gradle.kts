@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
+    jacoco
 }
 
 val secretPropsFile = rootProject.file("secret.properties")
@@ -22,7 +23,7 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_11)
         }
     }
-    
+    jvm()
     listOf(
         iosArm64(),
         iosSimulatorArm64()
@@ -41,6 +42,9 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -62,6 +66,10 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
         }
     }
 }
@@ -98,5 +106,70 @@ android {
 
 dependencies {
     debugImplementation(libs.compose.uiTooling)
+}
+
+// JaCoCo: coverage for JVM tests only; restricted to domain + data (exclude presentation, di, entry)
+val jvmTest = tasks.named<Test>("jvmTest")
+jvmTest.configure {
+    extensions.findByType<org.gradle.testing.jacoco.plugins.JacocoTaskExtension>()?.isEnabled = true
+}
+val jvmMainClasses = kotlin.targets.getByName("jvm").compilations.getByName("main").output.classesDirs
+val jacocoExecFile = layout.buildDirectory.file("jacoco/jvmTest.exec")
+
+val coverageExcludes = listOf(
+    "**/com/abilash/gotcharacters/presentation/**",
+    "**/com/abilash/gotcharacters/di/**",
+    "**/com/abilash/gotcharacters/App*.class",
+    "**/com/abilash/gotcharacters/Greeting*.class",
+    "**/com/abilash/gotcharacters/Platform*.class",
+    "**/com/abilash/gotcharacters/KoinInit*.class",
+    "**/HttpClientFactory*.class",
+    "**/ApiConfig*.class",
+)
+
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
+    group = "verification"
+    description = "Generates JaCoCo coverage report (domain + data only) from JVM tests"
+    dependsOn(jvmTest)
+    executionData.from(jacocoExecFile)
+    sourceDirectories.from(files(kotlin.sourceSets.getByName("commonMain").kotlin.srcDirs))
+    classDirectories.from(
+        jvmMainClasses.map { dir ->
+            fileTree(dir) {
+                exclude(coverageExcludes)
+            }
+        }
+    )
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+    }
+}
+
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+    group = "verification"
+    description = "Fails if line coverage (domain + data) is below 67%"
+    dependsOn(tasks.named("jacocoTestReport"))
+    executionData.from(jacocoExecFile)
+    sourceDirectories.from(files(kotlin.sourceSets.getByName("commonMain").kotlin.srcDirs))
+    classDirectories.from(
+        jvmMainClasses.map { dir ->
+            fileTree(dir) {
+                exclude(coverageExcludes)
+            }
+        }
+    )
+    violationRules {
+        rule {
+            limit {
+                minimum = "0.67".toBigDecimal()
+                counter = "LINE"
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("jacocoTestCoverageVerification"))
 }
 

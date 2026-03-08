@@ -46,6 +46,23 @@ flowchart LR
 - **[composeApp](./composeApp/src)** — Shared Compose Multiplatform code. [commonMain](./composeApp/src/commonMain/kotlin) holds code common to all targets; [androidMain](./composeApp/src/androidMain/kotlin) and [iosMain](./composeApp/src/iosMain/kotlin) hold platform-specific code.
 - **[iosApp](./iosApp)** — iOS app entry point (SwiftUI wrapper). Open in Xcode to run on simulator or device.
 
+## Tests and coverage
+
+Unit tests live in [commonTest](./composeApp/src/commonTest/kotlin) and cover **domain** (use cases with fake repositories) and **data** (mapper, repository with fake API, API with MockEngine). Presentation and DI are excluded from coverage.
+
+- **Run shared tests on JVM:**  
+  `./gradlew :composeApp:jvmTest`  
+  (Android: `./gradlew :composeApp:testDebugUnitTest`.)
+
+- **Generate coverage report (domain + data only):**  
+  `./gradlew :composeApp:jacocoTestReport`  
+  Open **`composeApp/build/reports/jacoco/jacocoTestReport/html/index.html`** in a browser.
+
+- **Coverage gate:**  
+  `./gradlew :composeApp:jacocoTestCoverageVerification`  
+  Fails if line coverage is below the configured minimum (67%).  
+  `./gradlew :composeApp:check` runs tests and this verification, so CI can fail when coverage drops.
+
 ## Build and run
 
 ### Android

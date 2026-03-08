@@ -89,4 +89,28 @@ class CharacterRepositoryImplTest {
             assertNull(result.getOrNull())
         }
     }
+
+    @Test
+    fun getCharactersPage_usesStartIndexForPageOne() {
+        runBlocking {
+            val dtos = listOf(
+                CharacterDto(name = "Page two a", culture = ""),
+                CharacterDto(name = "Page two b", culture = ""),
+            )
+            val fakeApi = object : CharacterApiSource {
+                override suspend fun getCharactersPage(page: Int, pageSize: Int): PageResult<CharacterDto> =
+                    if (page == 1) PageResult(items = dtos, hasNext = false) else PageResult(emptyList(), hasNext = true)
+            }
+            val repository = CharacterRepositoryImpl(fakeApi)
+
+            val result = repository.getCharactersPage(1, 50)
+
+            assertTrue(result.isSuccess)
+            val page = result.getOrNull()!!
+            assertEquals(2, page.items.size)
+            assertEquals(50, page.items[0].id)
+            assertEquals(51, page.items[1].id)
+            assertEquals("Page two a", page.items[0].name)
+        }
+    }
 }

@@ -58,4 +58,18 @@ class CharacterDtoMapperTest {
         assertEquals("Season II", seasonToRomanOrIdentity("SEASON 2"))
         assertEquals("Season VI", seasonToRomanOrIdentity("Season 6"))
     }
+
+    @Test
+    fun seasonToRomanOrIdentity_convertsFourNineTen() {
+        assertEquals("Season IV", seasonToRomanOrIdentity("Season 4"))
+        assertEquals("Season IX", seasonToRomanOrIdentity("Season 9"))
+        assertEquals("Season X", seasonToRomanOrIdentity("Season 10"))
+    }
+
+    @Test
+    fun toDomain_mapsDiedField() {
+        val dto = CharacterDto(name = "Ned", culture = "", died = "In 298 AC")
+        val character = dto.toDomain(0)
+        assertEquals("In 298 AC", character.died)
+    }
 }

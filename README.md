@@ -27,18 +27,34 @@ The shared code in [composeApp](./composeApp/src/commonMain/kotlin/com/abilash/g
 
 **Dependency rule:** Dependencies point inward. **domain** is the innermost layer; **data** and **presentation** depend on **domain** only. **di** assembles the outer layers.
 
+### MVVM (presentation layer)
+
+The UI follows **Model–View–ViewModel**: Compose screens are the **View**, ViewModels hold **state** and **logic**, and the **Model** is the domain/data exposed via use cases.
+
+- **ViewModels** — One per screen: [CharacterListViewModel](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/viewmodel/CharacterListViewModel.kt) and [CharacterDetailViewModel](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/viewmodel/CharacterDetailViewModel.kt). Each holds a single source of truth as `StateFlow<State>` (e.g. `CharacterListState`, `CharacterDetailState`), calls use cases in `viewModelScope`, and updates state via `MutableStateFlow.update`. They do not reference Compose or the platform.
+- **State** — Immutable data classes ([CharacterListState](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/screen/characterlist/CharacterListState.kt), [CharacterDetailState](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/screen/characterdetail/CharacterDetailState.kt)) holding list/detail data, loading and error flags, and search query. The View never mutates state directly.
+- **Views (screens)** — Composable functions ([CharacterListScreen](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/screen/characterlist/CharacterListScreen.kt), [CharacterDetailScreen](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/screen/characterdetail/CharacterDetailScreen.kt)) that obtain a ViewModel (e.g. via `koinViewModel()`), observe state with `collectAsState()`, and call ViewModel methods for user actions (search, retry, load more, back). No business logic in the UI.
+- **DI** — ViewModels are provided by [Koin](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/di/ViewModelModule.kt) (`viewModelOf`); screens receive them by default parameter so they can be overridden in tests.
+
 ```mermaid
 flowchart LR
-  subgraph outer [Outer layers]
-    presentation[presentation]
-    data[data]
-    di[di]
+  subgraph View [View]
+    ListScreen[CharacterListScreen]
+    DetailScreen[CharacterDetailScreen]
   end
-  domain[domain]
-  data --> domain
-  presentation --> domain
-  di -.-> data
-  di -.-> presentation
+  subgraph ViewModel [ViewModel]
+    ListVM[CharacterListViewModel]
+    DetailVM[CharacterDetailViewModel]
+  end
+  subgraph Model [Model]
+    UseCases[Use cases]
+  end
+  ListScreen -->|collectAsState| ListVM
+  DetailScreen -->|collectAsState| DetailVM
+  ListScreen -->|events| ListVM
+  DetailScreen -->|events| DetailVM
+  ListVM --> UseCases
+  DetailVM --> UseCases
 ```
 
 ### Source layout

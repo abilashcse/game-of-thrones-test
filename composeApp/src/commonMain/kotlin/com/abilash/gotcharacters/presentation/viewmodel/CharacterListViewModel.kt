@@ -6,38 +6,30 @@ import com.abilash.gotcharacters.domain.entity.Character
 import com.abilash.gotcharacters.domain.usecase.GetCharactersUseCase
 import com.abilash.gotcharacters.presentation.screen.characterlist.CharacterListState
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * ViewModel for the character list screen.
- * Loads characters on init, exposes state as StateFlow, filters in memory by search query.
- */
 class CharacterListViewModel(
     private val getCharactersUseCase: GetCharactersUseCase,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(CharacterListState(isLoading = true))
-    val state: StateFlow<CharacterListState> = _state.asStateFlow()
-
-    private var fullCharacterList: List<Character> = emptyList()
+    private val _state = MutableStateFlow(CharacterListState())
+    val state = _state.asStateFlow()
 
     init {
-        load()
+        loadCharacters()
     }
 
-    fun load() {
+    fun loadCharacters() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             getCharactersUseCase()
                 .onSuccess { list ->
-                    fullCharacterList = list
-                    val query = _state.value.searchQuery
                     _state.update {
                         it.copy(
-                            characters = filteredList(fullCharacterList, query),
+                            characters = list,
+                            filteredCharacters = filterList(list, it.searchQuery),
                             isLoading = false,
                             error = null,
                         )
@@ -47,27 +39,28 @@ class CharacterListViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = e.message ?: "Unknown error",
+                            error = e.message ?: "Failed to load characters",
                         )
                     }
                 }
         }
     }
 
-    fun setSearchQuery(query: String) {
-        _state.update { current ->
-            current.copy(
+    fun onSearchQueryChange(query: String) {
+        _state.update {
+            it.copy(
                 searchQuery = query,
-                characters = filteredList(fullCharacterList, query),
+                filteredCharacters = filterList(it.characters, query),
             )
         }
     }
 
-    private fun filteredList(list: List<Character>, query: String): List<Character> {
-        if (query.isBlank()) return list
-        val lower = query.lowercase()
-        return list.filter { char ->
-            char.name.lowercase().contains(lower) || char.culture.lowercase().contains(lower)
+    private fun filterList(characters: List<Character>, query: String): List<Character> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return characters
+        return characters.filter {
+            it.name.lowercase().contains(q) ||
+                    (it.culture?.lowercase()?.contains(q) == true)
         }
     }
 }

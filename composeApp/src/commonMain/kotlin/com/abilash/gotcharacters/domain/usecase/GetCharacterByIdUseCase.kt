@@ -11,5 +11,5 @@ class GetCharacterByIdUseCase(
     private val repository: CharacterRepository,
 ) {
 
-    suspend operator fun invoke(id: String): Result<Character?> = repository.getCharacterById(id)
+    suspend operator fun invoke(id: Int): Result<Character?> = repository.getCharacterById(id)
 }

@@ -17,8 +17,8 @@ class CharacterRepositoryImpl(
         apiSource.getCharacters().mapIndexed { index, dto -> dto.toDomain(index) }
     }
 
-    override suspend fun getCharacterById(id: String): Result<Character?> = runCatching {
-        val list = getCharacters().getOrThrow()
-        list.find { it.id == id }
+    override suspend fun getCharacterById(id: Int): Result<Character?> = runCatching {
+        val list = apiSource.getCharacters().mapIndexed { index, dto -> dto.toDomain(index) }
+        list.getOrNull(id)
     }
 }

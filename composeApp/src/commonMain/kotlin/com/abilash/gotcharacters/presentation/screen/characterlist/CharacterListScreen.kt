@@ -1,108 +1,168 @@
 package com.abilash.gotcharacters.presentation.screen.characterlist
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.abilash.gotcharacters.domain.entity.Character
-import com.abilash.gotcharacters.presentation.theme.AppTheme
+import com.abilash.gotcharacters.presentation.theme.GotBlack
+import com.abilash.gotcharacters.presentation.theme.GotBloodRed
+import com.abilash.gotcharacters.presentation.theme.GotCharcoal
+import com.abilash.gotcharacters.presentation.theme.GotDimGold
+import com.abilash.gotcharacters.presentation.theme.GotGold
+import com.abilash.gotcharacters.presentation.theme.GotParchment
+import com.abilash.gotcharacters.presentation.theme.GotSilver
+import com.abilash.gotcharacters.presentation.theme.GotSteel
 import com.abilash.gotcharacters.presentation.viewmodel.CharacterListViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CharacterListScreen(
+    onCharacterClick: (Int) -> Unit,
     viewModel: CharacterListViewModel = koinViewModel(),
 ) {
-    val state by viewModel.state.collectAsState()
-    CharacterListScreenContent(
-        state = state,
-        onSearchQueryChange = viewModel::setSearchQuery,
-    )
-}
+    val state = viewModel.state.collectAsState().value
+    val snackbarHostState = remember { SnackbarHostState() }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CharacterListScreenContent(
-    state: CharacterListState,
-    onSearchQueryChange: (String) -> Unit,
-) {
+    LaunchedEffect(state.error) {
+        state.error?.let { snackbarHostState.showSnackbar(it) }
+    }
+
     Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Characters") })
-        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = GotBlack,
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(GotCharcoal, GotBlack, GotBlack),
+                    )
+                )
                 .padding(paddingValues),
         ) {
+            GotHeader()
+
+            val keyboardController = LocalSoftwareKeyboardController.current
             OutlinedTextField(
                 value = state.searchQuery,
-                onValueChange = onSearchQueryChange,
+                onValueChange = viewModel::onSearchQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Search by name or culture") },
+                label = { Text("Search the realm...", color = GotDimGold) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = GotParchment,
+                    unfocusedTextColor = GotSilver,
+                    cursorColor = GotGold,
+                    focusedBorderColor = GotGold,
+                    unfocusedBorderColor = GotSteel,
+                    focusedLabelColor = GotGold,
+                    unfocusedLabelColor = GotDimGold,
+                ),
+                shape = RoundedCornerShape(4.dp),
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    state.isLoading && state.characters.isEmpty() -> {
-                        CircularProgressIndicator()
-                    }
-                    state.error != null -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(state.error ?: "")
-                        }
-                    }
-                    state.characters.isEmpty() -> {
-                        Text(
-                            if (state.searchQuery.isNotBlank()) "No results" else "No characters",
-                        )
-                    }
-                    else -> {
-                        LazyColumn(
-                            contentPadding = PaddingValues(vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(
-                                items = state.characters,
-                                key = { it.id },
-                            ) { character ->
-                                CharacterListItem(character = character)
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                thickness = 0.5.dp,
+                color = GotDimGold.copy(alpha = 0.4f),
+            )
+
+            when {
+                state.isLoading && state.characters.isEmpty() -> {
+                    LoadingContent()
+                }
+                state.error != null && state.characters.isEmpty() -> {
+                    ErrorContent(
+                        message = state.error,
+                        onRetry = { viewModel.loadCharacters() },
+                    )
+                }
+                state.filteredCharacters.isEmpty() && state.searchQuery.isNotEmpty() -> {
+                    EmptySearchContent(state.searchQuery)
+                }
+                else -> {
+                    val listState = rememberLazyListState()
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            top = 12.dp,
+                            bottom = 24.dp,
+                        ),
+                    ) {
+                        items(
+                            count = state.filteredCharacters.size,
+                            key = { index -> index },
+                        ) { index ->
+                            val character = state.filteredCharacters[index]
+                            AnimatedVisibility(
+                                visible = true,
+                                enter = fadeIn(tween(400, delayMillis = index.coerceAtMost(15) * 50)) +
+                                        slideInVertically(
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                                stiffness = Spring.StiffnessLow,
+                                            ),
+                                            initialOffsetY = { it / 2 },
+                                        ),
+                            ) {
+                                CharacterListItem(
+                                    character = character,
+                                    onClick = { onCharacterClick(character.id) },
+                                )
                             }
                         }
                     }
@@ -113,95 +173,159 @@ private fun CharacterListScreenContent(
 }
 
 @Composable
-internal fun CharacterListItem(
-    character: Character,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(),
-        elevation = CardDefaults.cardElevation(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-        ) {
-            Text(
-                text = character.name.ifBlank { "—" },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            if (character.culture.isNotBlank()) {
-                Text(
-                    text = character.culture,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (character.tvSeries.isNotEmpty()) {
-                Text(
-                    text = "Seasons: ${character.tvSeries.joinToString(", ")}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (character.died.isNotBlank()) {
-                Text(
-                    text = "Died: ${character.died}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun CharacterListItemPreview() {
-    AppTheme {
-        CharacterListItem(
-            character = Character(
-                id = "1",
-                name = "Eddard Stark",
-                culture = "Northmen",
-                died = "In 299 AC, at Great Sept of Baelor in King's Landing",
-                tvSeries = listOf("Season I", "Season VI"),
+private fun GotHeader() {
+    val shimmerAnim = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        shimmerAnim.animateTo(
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(3000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
             ),
         )
     }
-}
 
-@Preview
-@Composable
-private fun CharacterListScreenPreview() {
-    val sampleCharacters = listOf(
-        Character(
-            id = "1",
-            name = "Eddard Stark",
-            culture = "Northmen",
-            died = "In 299 AC, at Great Sept of Baelor in King's Landing",
-            tvSeries = listOf("Season I", "Season VI"),
-        ),
-        Character(
-            id = "2",
-            name = "Tyrion Lannister",
-            culture = "",
-            tvSeries = listOf("Season I", "Season II", "Season VI"),
-        ),
-    )
-    var searchQuery by remember { mutableStateOf("") }
-    val filtered = remember(sampleCharacters, searchQuery) {
-        if (searchQuery.isBlank()) sampleCharacters
-        else sampleCharacters.filter { char ->
-            char.name.lowercase().contains(searchQuery.lowercase()) ||
-                char.culture.lowercase().contains(searchQuery.lowercase())
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp, bottom = 4.dp)
+            .drawBehind {
+                val shimmerX = shimmerAnim.value * size.width * 2 - size.width * 0.5f
+                drawLine(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color.Transparent, GotGold.copy(alpha = 0.3f), Color.Transparent),
+                        startX = shimmerX - 120f,
+                        endX = shimmerX + 120f,
+                    ),
+                    start = Offset(0f, size.height),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "GAME OF THRONES",
+                style = MaterialTheme.typography.labelMedium,
+                color = GotDimGold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "CHARACTERS",
+                style = MaterialTheme.typography.headlineMedium,
+                color = GotGold,
+                textAlign = TextAlign.Center,
+            )
         }
     }
-    val state = CharacterListState(
-        characters = filtered,
-        isLoading = false,
-        error = null,
-        searchQuery = searchQuery,
-    )
-    AppTheme {
-        CharacterListScreenContent(
-            state = state,
-            onSearchQueryChange = { searchQuery = it },
+}
+
+@Composable
+private fun LoadingContent() {
+    val pulseAlpha = remember { Animatable(0.3f) }
+    LaunchedEffect(Unit) {
+        pulseAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1000),
+                repeatMode = RepeatMode.Reverse,
+            ),
         )
+    }
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "Summoning the realm...",
+                style = MaterialTheme.typography.titleMedium,
+                color = GotGold.copy(alpha = pulseAlpha.value),
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(3) { i ->
+                    val dotAlpha = remember { Animatable(0.2f) }
+                    LaunchedEffect(Unit) {
+                        kotlinx.coroutines.delay(i * 300L)
+                        dotAlpha.animateTo(
+                            targetValue = 1f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(600),
+                                repeatMode = RepeatMode.Reverse,
+                            ),
+                        )
+                    }
+                    Text(
+                        text = "\u2694",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = GotGold.copy(alpha = dotAlpha.value),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorContent(message: String, onRetry: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = "\u2620",
+                style = MaterialTheme.typography.displayLarge,
+                color = GotBloodRed,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = GotParchment,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp),
+            )
+            Button(
+                onClick = onRetry,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GotDimGold,
+                    contentColor = GotBlack,
+                ),
+                shape = RoundedCornerShape(4.dp),
+            ) {
+                Text("SEND ANOTHER RAVEN", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptySearchContent(query: String) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "\uD83D\uDD0D",
+                style = MaterialTheme.typography.displayLarge,
+            )
+            Text(
+                text = "No characters match \"$query\"",
+                style = MaterialTheme.typography.bodyLarge,
+                color = GotSilver,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp),
+            )
+        }
     }
 }

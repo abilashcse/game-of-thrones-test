@@ -10,5 +10,5 @@ interface CharacterRepository {
 
     suspend fun getCharacters(): Result<List<Character>>
 
-    suspend fun getCharacterById(id: String): Result<Character?>
+    suspend fun getCharacterById(id: Int): Result<Character?>
 }

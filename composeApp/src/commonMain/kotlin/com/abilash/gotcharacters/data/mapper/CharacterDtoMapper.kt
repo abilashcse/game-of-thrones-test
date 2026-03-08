@@ -8,7 +8,7 @@ import com.abilash.gotcharacters.domain.entity.Character
  * Uses [index] as stable id when API does not provide one.
  */
 fun CharacterDto.toDomain(index: Int): Character = Character(
-    id = index.toString(),
+    id = index,
     name = name,
     gender = gender,
     culture = culture,

@@ -94,7 +94,11 @@ fun CharacterDetailScreen(
                     DetailLoading()
                 }
                 state.error != null && state.character == null -> {
-                    DetailError(state.error ?: "Unknown error", onBack)
+                    DetailError(
+                        message = state.error ?: "Unknown error",
+                        onBack = onBack,
+                        onRetry = { viewModel.retry() },
+                    )
                 }
                 state.character != null -> {
                     CharacterDetailContent(character = state.character!!)
@@ -316,7 +320,7 @@ private fun DetailLoading() {
 }
 
 @Composable
-private fun DetailError(message: String, onBack: () -> Unit) {
+private fun DetailError(message: String, onBack: () -> Unit, onRetry: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -337,15 +341,29 @@ private fun DetailError(message: String, onBack: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 32.dp),
             )
-            Button(
-                onClick = onBack,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = GotDimGold,
-                    contentColor = GotBlack,
-                ),
-                shape = RoundedCornerShape(4.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("RETREAT", style = MaterialTheme.typography.labelLarge)
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GotDimGold,
+                        contentColor = GotBlack,
+                    ),
+                    shape = RoundedCornerShape(4.dp),
+                ) {
+                    Text("TRY AGAIN", style = MaterialTheme.typography.labelLarge)
+                }
+                Button(
+                    onClick = onBack,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GotCharcoal,
+                        contentColor = GotParchment,
+                    ),
+                    shape = RoundedCornerShape(4.dp),
+                ) {
+                    Text("RETREAT", style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }

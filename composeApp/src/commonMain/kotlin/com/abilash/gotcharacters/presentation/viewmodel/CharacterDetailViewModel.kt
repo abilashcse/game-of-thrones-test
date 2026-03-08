@@ -26,6 +26,10 @@ class CharacterDetailViewModel(
         load()
     }
 
+    fun retry() {
+        load()
+    }
+
     private fun load() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }

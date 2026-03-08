@@ -56,7 +56,7 @@ class CharacterListViewModel(
 
         viewModelScope.launch {
             val nextPage = state.characters.size / PAGE_SIZE
-            _state.update { it.copy(isLoadingMore = true) }
+            _state.update { it.copy(isLoadingMore = true, error = null) }
             getCharactersUseCase(nextPage, PAGE_SIZE)
                 .onSuccess { page ->
                     _state.update {

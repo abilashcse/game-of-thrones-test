@@ -79,14 +79,23 @@ Unit tests live in [commonTest](./composeApp/src/commonTest/kotlin) and cover **
   Fails if line coverage is below the configured minimum (67%).  
   `./gradlew :composeApp:check` runs tests and this verification, so CI can fail when coverage drops.
 
+## Things to do
+
+Possible enhancements for future work:
+
+- **Offline storage** — Cache character list and detail (e.g. SQLDelight, Realm, or DataStore) so the app works without network and can show last-loaded data when offline.
+- **Pull to refresh** — Add pull-to-refresh on the character list to reload the first page and optionally clear or merge with cached data.
+- **Keyboard dismiss** — Dismiss the soft keyboard when the user taps outside the search field (e.g. `pointerInput` + clear focus / hide keyboard).
+- **Connectivity indicator** — Show when the app is offline or on a slow connection and optionally gate or retry API calls.
+
 ## Build and run
 
 ### Android
 
-Use the run configuration in your IDE, or from the terminal:
+Use the run configuration in your IDE, or from the terminal (the Android app module is [androidApp](./androidApp)):
 
-- **macOS/Linux:** `./gradlew :composeApp:assembleDebug`
-- **Windows:** `.\gradlew.bat :composeApp:assembleDebug`
+- **macOS/Linux:** `./gradlew :androidApp:assembleDebug`
+- **Windows:** `.\gradlew.bat :androidApp:assembleDebug`
 
 ### iOS
 

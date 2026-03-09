@@ -4,7 +4,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
@@ -18,7 +18,11 @@ if (secretPropsFile.exists()) {
 }
 
 kotlin {
-    androidTarget {
+    android {
+        namespace = "com.abilash.gotcharacters.shared"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
@@ -78,7 +82,7 @@ kotlin {
 }
 
 // Generate BuildSecrets.kt for iosMain so the auth header from secret.properties
-// is available on iOS (Android uses BuildConfig instead).
+// is available on iOS.
 val generateIosBuildSecrets by tasks.registering {
     val outputDir = layout.buildDirectory.dir("generated/iosSecrets")
     val authHeader = secretProps.getProperty("AUTH_HEADER", "")
@@ -101,38 +105,28 @@ kotlin.sourceSets.getByName("iosMain") {
     kotlin.srcDir(generateIosBuildSecrets.map { it.outputs.files.singleFile })
 }
 
-android {
-    namespace = "com.abilash.gotcharacters"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-    buildFeatures.buildConfig = true
-
-    defaultConfig {
-        applicationId = "com.abilash.gotcharacters"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
-        buildConfigField("String", "API_BASE_URL", "\"https://yj8ke8qonl.execute-api.eu-west-1.amazonaws.com\"")
-        buildConfigField("String", "API_AUTH_HEADER", "\"${secretProps.getProperty("AUTH_HEADER", "")}\"")
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = false
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+// Generate BuildSecrets.kt for androidMain so auth header isn't stored in code.
+// Note: Android-KMP library plugin does not support BuildConfig.
+val generateAndroidBuildSecrets by tasks.registering {
+    val outputDir = layout.buildDirectory.dir("generated/androidSecrets")
+    val authHeader = secretProps.getProperty("AUTH_HEADER", "")
+    outputs.dir(outputDir)
+    doLast {
+        val dir = outputDir.get().asFile.resolve("com/abilash/gotcharacters/di")
+        dir.mkdirs()
+        dir.resolve("BuildSecrets.kt").writeText(
+            """
+            |package com.abilash.gotcharacters.di
+            |
+            |internal object BuildSecrets {
+            |    const val AUTH_HEADER: String = "$authHeader"
+            |}
+            """.trimMargin()
+        )
     }
 }
-
-dependencies {
-    debugImplementation(libs.compose.uiTooling)
+kotlin.sourceSets.getByName("androidMain") {
+    kotlin.srcDir(generateAndroidBuildSecrets.map { it.outputs.files.singleFile })
 }
 
 // JaCoCo: coverage for JVM tests only; restricted to domain + data (exclude presentation, di, entry)

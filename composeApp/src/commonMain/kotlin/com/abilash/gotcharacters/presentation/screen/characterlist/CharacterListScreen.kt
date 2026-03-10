@@ -89,8 +89,6 @@ fun CharacterListScreen(
                 )
                 .padding(paddingValues),
         ) {
-            GotHeader()
-
             val keyboardController = LocalSoftwareKeyboardController.current
             OutlinedTextField(
                 value = state.searchQuery,
@@ -220,56 +218,6 @@ fun CharacterListScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun GotHeader() {
-    val shimmerAnim = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        shimmerAnim.animateTo(
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(3000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        )
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 4.dp)
-            .drawBehind {
-                val shimmerX = shimmerAnim.value * size.width * 2 - size.width * 0.5f
-                drawLine(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, GotGold.copy(alpha = 0.3f), Color.Transparent),
-                        startX = shimmerX - 120f,
-                        endX = shimmerX + 120f,
-                    ),
-                    start = Offset(0f, size.height),
-                    end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx(),
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "GAME OF THRONES",
-                style = MaterialTheme.typography.labelMedium,
-                color = GotDimGold,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "CHARACTERS",
-                style = MaterialTheme.typography.headlineMedium,
-                color = GotGold,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }

@@ -14,6 +14,8 @@ A Kotlin Multiplatform (KMP) app built with Compose Multiplatform, targeting **A
 - **Search** — Filter by name or culture over the currently loaded characters; shows "X of Y characters" when filtering.
 - **Pagination** — Page-based loading (50 items per page). Scroll near the end to load more; loading indicator at the bottom while fetching.
 - **Character detail** — Tap a character to see name, culture, seasons, born/died, titles, aliases, and played-by. Back returns to the list (Android back key supported).
+- **Navigation** — In-app navigation uses a simple [NavController](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/navigation/NavController.kt) with a back stack ([Route.List](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/navigation/Route.kt), `Route.Detail(id)`). List and detail screens are driven by the current route with slide transitions.
+- **Constant header** — The "GAME OF THRONES / CHARACTERS" [header](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/presentation/components/AppHeader.kt) is fixed at the top in [App](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/App.kt); only the content below (list or detail) changes when navigating.
 - **Scalability** — Designed for large catalogs (e.g. 10k+): API supports `?page=` and `&limit=`; if the backend returns the full list, the client caches and slices it. Detail screen loads only the page containing that character by ID.
 
 ## Architecture
@@ -59,7 +61,8 @@ flowchart LR
 
 ### Source layout
 
-- **[composeApp](./composeApp/src)** — Shared Compose Multiplatform code. [commonMain](./composeApp/src/commonMain/kotlin) holds code common to all targets; [androidMain](./composeApp/src/androidMain/kotlin) and [iosMain](./composeApp/src/iosMain/kotlin) hold platform-specific code.
+- **[composeApp](./composeApp/src)** — Shared Compose Multiplatform **library**. [commonMain](./composeApp/src/commonMain/kotlin) holds code common to all targets (screens, ViewModels, navigation, theme, domain, data, DI); [androidMain](./composeApp/src/androidMain/kotlin) and [iosMain](./composeApp/src/iosMain/kotlin) hold platform-specific code (e.g. back handling, HTTP client, auth). Uses the Android-KMP library plugin; no app entry point here.
+- **[androidApp](./androidApp)** — Android **application** module. Depends on `composeApp`; hosts [MainActivity](androidApp/src/main/kotlin/com/abilash/gotcharacters/MainActivity.kt), which calls `initKoin()` and sets Compose content to [App](composeApp/src/commonMain/kotlin/com/abilash/gotcharacters/App.kt).
 - **[iosApp](./iosApp)** — iOS app entry point. SwiftUI host ([ContentView](iosApp/iosApp/ContentView.swift)) embeds [MainViewController](composeApp/src/iosMain/kotlin/com/abilash/gotcharacters/MainViewController.kt), which calls `initKoin()` and shows the shared Compose UI. The Xcode project has a **Compile Kotlin Framework** build phase that runs `./gradlew :composeApp:embedAndSignAppleFrameworkForXcode` to produce the shared framework. Open `iosApp.xcodeproj` in Xcode, pick a simulator, and run.
 
 ## Tests and coverage
